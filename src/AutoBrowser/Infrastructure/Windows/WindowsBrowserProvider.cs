@@ -7,21 +7,32 @@ namespace AutoBrowser.Services;
 
 public class WindowsBrowserProvider : IBrowserProvider
 {
+    private readonly string _localAppData;
     private IReadOnlyList<BrowserDefinition>? _cache;
+
+    public WindowsBrowserProvider()
+        : this(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))
+    {
+    }
+
+    internal WindowsBrowserProvider(string localAppData)
+    {
+        _localAppData = localAppData;
+    }
 
     public IReadOnlyList<BrowserDefinition> GetInstalledBrowsers()
     {
         return _cache ??= ScanForBrowsers();
     }
 
-    private static List<BrowserDefinition> ScanForBrowsers()
+    private List<BrowserDefinition> ScanForBrowsers()
     {
         var browsers = new List<BrowserDefinition>();
         var selfPath = Environment.ProcessPath ?? "";
         var selfFileName = Path.GetFileName(selfPath);
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var localAppData = _localAppData;
 
         void TryAdd(string name, string displayName, string path, string args = "{url}")
         {
@@ -62,7 +73,13 @@ public class WindowsBrowserProvider : IBrowserProvider
         TryAdd("brave_nightly", "Brave Nightly", Path.Combine(localAppData, "BraveSoftware", "Brave-Browser-Nightly", "Application", "brave.exe"));
         TryAdd("vivaldi", "Vivaldi", Path.Combine(programFiles, "Vivaldi", "Application", "vivaldi.exe"));
 
-        ScanLocalAppDataForBrowsers(browsers, localAppData);
+        TryAdd("firefox_portable", "Mozilla Firefox", Path.Combine(localAppData, "Mozilla Firefox", "firefox.exe"));
+        TryAdd("waterfox", "Waterfox", Path.Combine(localAppData, "Waterfox", "waterfox.exe"));
+        TryAdd("librewolf", "LibreWolf", Path.Combine(localAppData, "LibreWolf", "librewolf.exe"));
+        TryAdd("palemoon", "Pale Moon", Path.Combine(localAppData, "Pale Moon", "palemoon.exe"));
+        TryAdd("tor", "Tor Browser", Path.Combine(localAppData, "Tor Browser", "tor.exe"));
+        TryAdd("iridium", "Iridium", Path.Combine(localAppData, "Iridium", "iridium.exe"));
+        TryAdd("epic", "Epic", Path.Combine(localAppData, "Epic", "epic.exe"));
 
         ScanAppPathsRegistry(browsers, RegistryView.Registry64);
         ScanAppPathsRegistry(browsers, RegistryView.Registry32);
@@ -220,46 +237,6 @@ public class WindowsBrowserProvider : IBrowserProvider
         catch (Exception ex)
         {
             Log.Warning(ex, "Failed to scan registered applications (hive: {Hive})", hive);
-        }
-    }
-
-    private static void ScanLocalAppDataForBrowsers(List<BrowserDefinition> browsers, string localAppData)
-    {
-        if (!Directory.Exists(localAppData)) return;
-
-        var browserExes = new[]
-        {
-            "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe",
-            "vivaldi.exe", "opera.exe", "launcher.exe", "tor.exe", "waterfox.exe",
-            "librewolf.exe", "palemoon.exe", "iridium.exe", "epic.exe"
-        };
-
-        try
-        {
-            foreach (var dir in Directory.EnumerateDirectories(localAppData))
-            {
-                foreach (var exe in browserExes)
-                {
-                    var path = Path.Combine(dir, exe);
-                    if (!File.Exists(path)) continue;
-                    if (browsers.Any(b => b.ExecutablePath.Equals(path, StringComparison.OrdinalIgnoreCase)))
-                        break;
-
-                    var dirName = Path.GetFileName(dir);
-                    browsers.Add(new BrowserDefinition
-                    {
-                        Name = exe.Replace(".exe", ""),
-                        DisplayName = dirName,
-                        ExecutablePath = path,
-                        ArgumentsTemplate = "{url}"
-                    });
-                    break;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "Failed to scan local AppData for browsers");
         }
     }
 }

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to date-based entries (newest first). Entries were migrated from the former Serena daily
 change memories (`AutoBrowser/changes/YYYY-MM/YYYY-MM-DD`).
 
+## [2026-12-01]
+
+### Fixed
+
+- Startup no longer stalls when Windows is slow to list `%LOCALAPPDATA%` (about 30 seconds in every new process on an affected machine). Browser discovery now checks known portable-browser folders directly instead of enumerating every LocalAppData subdirectory; known install paths and registry discovery still run. Trade-off: a browser installed under a custom LocalAppData folder is no longer discovered, so it will not appear in default rules or the browser dropdown. This affected first launch, when default rules are generated.
+
 ## [2026-11-26]
 
 ### Changed
