@@ -28,6 +28,17 @@
 
                 <Rectangle Width="1" Height="20" Fill="{DynamicResource ControlElevationBorderBrush}" Margin="6,0"/>
 
+                <!-- Move to another group -->
+                <ComboBox x:Name="TargetGroupCombo" ItemsSource="{Binding Groups}"
+                          DisplayMemberPath="Name" SelectedItem="{Binding MoveTargetGroup, Mode=TwoWay}"
+                          Width="120" VerticalAlignment="Center" Margin="0,0,3,0"
+                          ToolTip="Destination group"
+                          AutomationProperties.AutomationId="MoveTargetGroupCombo"/>
+                <ui:Button Content="Move" Command="{Binding MoveRuleToGroupCommand}" Margin="3,0,0,0"
+                           AutomationProperties.AutomationId="MoveRuleToGroupButton"/>
+
+                <Rectangle Width="1" Height="20" Fill="{DynamicResource ControlElevationBorderBrush}" Margin="6,0"/>
+
                 <!-- Tools -->
                 <ui:Button Content="Test URL" Command="{Binding LaunchUrlCommand}"/>
             </StackPanel>

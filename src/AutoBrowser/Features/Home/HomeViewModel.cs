@@ -76,7 +76,12 @@ public partial class HomeViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(DeleteRuleCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoveRuleToGroupCommand))]
     private object? _selectedItem;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(MoveRuleToGroupCommand))]
+    private RuleGroup? _moveTargetGroup;
 
     [ObservableProperty]
     private string _status = "Ready";
@@ -544,6 +549,39 @@ public partial class HomeViewModel : ObservableObject
 
         SaveGroups();
         Status = $"Rule \"{SelectedRule.Name}\" moved";
+    }
+
+    private bool CanMoveRuleToGroup =>
+        SelectedRule is not null &&
+        MoveTargetGroup is not null &&
+        !ReferenceEquals(MoveTargetGroup, Groups.FirstOrDefault(g => g.Rules.Contains(SelectedRule)));
+
+    [RelayCommand(CanExecute = nameof(CanMoveRuleToGroup))]
+    private void MoveRuleToGroup()
+    {
+        if (SelectedRule is null || MoveTargetGroup is null) return;
+
+        var rule = SelectedRule;
+        var sourceGroup = Groups.FirstOrDefault(g => g.Rules.Contains(rule));
+        var targetGroup = MoveTargetGroup;
+        if (sourceGroup is null || ReferenceEquals(sourceGroup, targetGroup)) return;
+
+        _isSyncing = true;
+        try
+        {
+            sourceGroup.Rules.Remove(rule);
+            UpdateGroupSequences(sourceGroup);
+            targetGroup.Rules.Add(rule);
+            UpdateGroupSequences(targetGroup);
+            RebuildFlatRules();
+        }
+        finally
+        {
+            _isSyncing = false;
+        }
+
+        SaveGroups();
+        Status = $"Rule \"{rule.Name}\" moved to group \"{targetGroup.Name}\"";
     }
 
     [RelayCommand]

@@ -12,6 +12,12 @@ change memories (`AutoBrowser/changes/YYYY-MM/YYYY-MM-DD`).
 
 - Startup no longer stalls when Windows is slow to list `%LOCALAPPDATA%` (about 30 seconds in every new process on an affected machine). Browser discovery now checks known portable-browser folders directly instead of enumerating every LocalAppData subdirectory; known install paths and registry discovery still run. Trade-off: a browser installed under a custom LocalAppData folder is no longer discovered, so it will not appear in default rules or the browser dropdown. This affected first launch, when default rules are generated.
 
+## [2026-11-30]
+
+### Added
+
+- Move a selected rule to another group from the toolbar: pick a destination group (Move to) and click Move. The rule leaves its current group, is appended to the destination, `Sequence` is renumbered in both groups, ordering and selection stay in sync, and the change is saved.
+
 ## [2026-11-26]
 
 ### Changed
