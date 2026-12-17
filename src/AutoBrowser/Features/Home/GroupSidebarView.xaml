@@ -13,8 +13,26 @@
             BorderBrush="{DynamicResource ControlElevationBorderBrush}"
             BorderThickness="1" CornerRadius="8" Padding="8,10">
         <DockPanel>
-            <ui:TextBlock DockPanel.Dock="Top" Margin="4,0,0,10" FontTypography="Caption"
-                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Groups"/>
+            <DockPanel DockPanel.Dock="Top" Margin="4,0,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <ui:Button Command="{Binding AddGroupCommand}" ToolTip="New group"
+                               Padding="6,2" Margin="0,0,4,0"
+                               AutomationProperties.AutomationId="AddGroupButton"
+                               Content="+"/>
+                    <ui:Button Command="{Binding EditGroupCommand}" ToolTip="Rename group"
+                               Padding="6,2" Margin="0,0,4,0"
+                               AutomationProperties.AutomationId="EditGroupButton">
+                        <ui:SymbolIcon Symbol="Edit24" FontSize="14"/>
+                    </ui:Button>
+                    <ui:Button Command="{Binding DeleteGroupCommand}" ToolTip="Delete group"
+                               Padding="6,2"
+                               AutomationProperties.AutomationId="DeleteGroupButton">
+                        <ui:SymbolIcon Symbol="Delete24" FontSize="14"/>
+                    </ui:Button>
+                </StackPanel>
+                <ui:TextBlock FontTypography="Caption" VerticalAlignment="Center"
+                              Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Groups"/>
+            </DockPanel>
 
             <ListBox x:Name="GroupList" ItemsSource="{Binding Groups}"
                      SelectedItem="{Binding ActiveGroup, Mode=TwoWay}"

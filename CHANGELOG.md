@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to date-based entries (newest first). Entries were migrated from the former Serena daily
 change memories (`AutoBrowser/changes/YYYY-MM/YYYY-MM-DD`).
 
+## [2026-12-16]
+
+### Added
+
+- Group management in the Home sidebar: the "+" button creates a group (name from a dialog, next sequence, enabled by default, becomes the active group), the edit button renames the active group through the same name dialog (empty and duplicate names are rejected), and the delete button removes the active group after a confirmation that states how many rules it contains. Deleting a group also deletes its rules from the flat rule list and clears it as a move target; the last remaining group cannot be deleted, and the active group moves to the next one after a delete. Duplicate group names are rejected case-insensitively.
+
 ## [2026-12-01]
 
 ### Fixed

@@ -30,6 +30,8 @@ public partial class HomeViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VisibleRules))]
     [NotifyPropertyChangedFor(nameof(HasVisibleRules))]
+    [NotifyCanExecuteChangedFor(nameof(EditGroupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteGroupCommand))]
     private RuleGroup? _activeGroup;
 
     private ObservableCollection<RoutingRule>? _activeGroupRules;
@@ -77,6 +79,8 @@ public partial class HomeViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveRuleToGroupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditGroupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteGroupCommand))]
     private object? _selectedItem;
 
     [ObservableProperty]
@@ -204,6 +208,7 @@ public partial class HomeViewModel : ObservableObject
             _isSyncing = false;
         }
 
+        DeleteGroupCommand.NotifyCanExecuteChanged();
         SaveGroups();
     }
 
@@ -401,7 +406,104 @@ public partial class HomeViewModel : ObservableObject
         var trimmed = name.Trim();
         if (trimmed.Length == 0 || string.Equals(group.Name, trimmed, StringComparison.Ordinal)) return;
 
+        if (HasGroupNamed(trimmed, group))
+        {
+            Status = $"Group \"{trimmed}\" already exists";
+            return;
+        }
+
         group.Name = trimmed;
+        Status = $"Group \"{trimmed}\" renamed";
+    }
+
+    private bool HasGroupNamed(string name, RuleGroup? except = null) =>
+        Groups.Any(g => !ReferenceEquals(g, except) && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    [RelayCommand]
+    private void AddGroup()
+    {
+        Log.Information("AddGroup called");
+        var name = _dialogService.ShowAddGroupDialog();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Log.Debug("AddGroup cancelled or empty name");
+            return;
+        }
+
+        var trimmed = name.Trim();
+        if (HasGroupNamed(trimmed))
+        {
+            Log.Warning("AddGroup: group name '{Name}' already exists", trimmed);
+            Status = $"Group \"{trimmed}\" already exists";
+            return;
+        }
+
+        var group = new RuleGroup
+        {
+            Id = UlidHelper.NewUlid(),
+            Name = trimmed,
+            IsEnabled = true,
+            Sequence = Groups.Count == 0 ? 1 : Groups.Max(g => g.Sequence) + 1
+        };
+
+        Groups.Add(group);
+        ActiveGroup = group;
+        SaveGroups();
+        Status = $"Group \"{trimmed}\" added";
+        Log.Information("AddGroup completed: group '{Name}' added with sequence {Sequence}", trimmed, group.Sequence);
+    }
+
+    private bool CanEditGroup => (ActiveGroup ?? SelectedGroup) is not null;
+
+    [RelayCommand(CanExecute = nameof(CanEditGroup))]
+    private void EditGroup()
+    {
+        var group = ActiveGroup ?? SelectedGroup;
+        if (group is null) return;
+
+        Log.Information("EditGroup called for group '{Name}'", group.Name);
+        var name = _dialogService.ShowRenameGroupDialog(group.Name);
+        if (name is null)
+        {
+            Log.Debug("EditGroup cancelled");
+            return;
+        }
+
+        RenameGroup(group, name);
+    }
+
+    private bool CanDeleteGroup => (ActiveGroup ?? SelectedGroup) is not null && Groups.Count > 1;
+
+    [RelayCommand(CanExecute = nameof(CanDeleteGroup))]
+    private async Task DeleteGroupAsync()
+    {
+        var group = ActiveGroup ?? SelectedGroup;
+        if (group is null || Groups.Count <= 1) return;
+
+        Log.Information("DeleteGroup called for group '{Name}' with {RuleCount} rules", group.Name, group.Rules.Count);
+        var confirmed = await _dialogService.ShowDeleteGroupDialogAsync(group.Name, group.Rules.Count);
+        if (!confirmed)
+        {
+            Log.Debug("DeleteGroup cancelled");
+            return;
+        }
+
+        var name = group.Name;
+        var index = Groups.IndexOf(group);
+        if (index < 0) return;
+
+        Groups.Remove(group);
+
+        ActiveGroup = Groups.Count == 0 ? null : Groups[Math.Min(index, Groups.Count - 1)];
+
+        if (MoveTargetGroup is not null && !Groups.Contains(MoveTargetGroup))
+        {
+            MoveTargetGroup = null;
+        }
+
+        SaveGroups();
+        Status = $"Group \"{name}\" deleted";
+        Log.Information("DeleteGroup completed: group '{Name}' deleted", name);
     }
 
     [RelayCommand]
